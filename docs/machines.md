@@ -8,20 +8,20 @@ Everything below was read from `agents-dv6` over the NetBird mesh, or comes from
 
 | Machine | LAN | NetBird | Notes |
 | --- | --- | --- | --- |
-| `F4DCA-PG15` | `192.0.2.10` | none on the host | CT 100 `192.0.2.2` is the mesh peer `operator-pg15`, `100.64.0.11` |
+| `F4DCA-PG15` | `192.0.2.10` | none on the host | CT 100 `192.0.2.2` is the mesh peer `operator-pg15`, `100.64.0.11`, and a routing peer for `192.0.2.0/24` |
 | `F4DCA-X99A` | `192.0.2.20` | `100.64.0.13` | NetBird client active |
 | `pbs` (Incus VM, storage `x99a-pbs`) | `192.0.2.21` | none | PBS `:8007`; datastore on a raw disk, name to confirm |
 | `compute` (Incus container) | `192.0.2.22` | none | 16 cores, 16 GB, SSH 22, `ssh compute` as root |
 | `win10` (Incus VM) | `192.0.2.29` | none | Windows 10 Pro 19045, SSH 22, no RDP |
-| `F4DCA-B860H` | `192.0.2.30` | `100.64.0.12` | Pi-hole and unbound |
-| `F4DCA-dv6` | `198.51.100.10` | `100.64.1.11` | advertises `198.51.100.0/24`; Pi-hole + unbound resolver for that LAN |
+| `F4DCA-B860H` | `192.0.2.30` | `100.64.0.12` | Pi-hole and unbound; second routing peer for `192.0.2.0/24`, and an exit node |
+| `F4DCA-dv6` | `198.51.100.10` | `100.64.1.11` | routing peer for `198.51.100.0/24` (with `agents@dv6`) and an exit node; Pi-hole + unbound resolver for that LAN |
 | `agents` (docs call it `agents-dv6`) | `198.51.100.11` | `100.64.1.12` | authoring container, `/mnt/hdd/agents` |
 | `routefinder` (Incus guest) | `198.51.100.12` | none | Route search for Jabodetabek public transport, `:8000` |
 | `overleaf` (Incus guest) | `198.51.100.13` | none | moved from CT 205, serves Overleaf on `:7777`; public through the Cloudflare tunnel |
 | `mcp` (Incus guest) | `198.51.100.14` | none | Firecrawl MCP server on `:3000`, `/mcp` streamable HTTP and `/sse`, no web UI |
 | `karakeep` (Incus guest) | `198.51.100.15` | none | bookmark manager on `:3000`, also published as `karakeep.example.net` through CT 101 |
 
-`192.0.2.0/24` is routed to the mesh from every peer that accepts CT 100's advertised subnet, so an address in that range works from dv6 without a local route to the lab. `198.51.100.0/24` goes the other way, advertised by dv6. `routefinder` (`.26`) is inbound-only; `overleaf` (`.27`) is public through the Cloudflare tunnel.
+`192.0.2.0/24` is advertised by two NetBird routing peers, `F4DCA-PG15` (CT 100) and `F4DCA-B860H`; `198.51.100.0/24` by two as well, `F4DCA-dv6` and `agents@dv6`. An address in either range therefore works from any peer that accepts the route, without a static route to the lab gateway. `routefinder` (`.26`) is inbound-only; `overleaf` (`.27`) is public through the Cloudflare tunnel.
 
 ```topology
 # Nodes the addressing table cannot carry: `id | subnet or - | label`.
@@ -41,8 +41,8 @@ parent DV6: AGENTS ROUTEFINDER OVERLEAF MCP KARAKEEP
 
 # Who the subnet is routed by. The LAN's router is CT 100 inside PG15, so it
 # cannot be derived from a row; the offsite LAN is dv6 itself.
-advertise 192.0.2.0/24: CT 100 on PG15
-advertise 198.51.100.0/24: dv6
+advertise 192.0.2.0/24: PG15 and B860H
+advertise 198.51.100.0/24: dv6 and agents@dv6
 
 # Role lines for the boxes: `label ID | text`. Both resolver/router hosts run
 # the same Pi-hole + unbound pair for their own subnet.
@@ -125,7 +125,7 @@ The `v2` revision is the same S905X board. The operator confirms 2 GB RAM and 8 
 
 Services: Pi-hole v6 with unbound on `127.0.0.1:5335`, the same configuration as the pair on dv6 since 2026-10-20. Both resolve `example.net` internally and forward over DoT with `#authname` set, because without it unbound strips answers inside the private domain.
 
-The B860H advertises no subnet on the mesh and offers exit-node capability that nothing selects. It is reached through CT 100's `192.0.2.0/24` route.
+The B860H is a second routing peer for `192.0.2.0/24` (route `61-Subnets`, peer `F4DCA-B860H`, `100.64.0.12`) and is configured as an exit node that nothing selects by default.
 
 ## Checks
 

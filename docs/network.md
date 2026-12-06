@@ -552,10 +552,10 @@ prints to stdout; it is also copied to the sftpgo share under `homelab/audits/`.
 
 ## 10. Mesh wiring: NetBird on CT 100
 
-CT 100 (`netbird`, `192.0.2.2`) is the only NetBird peer that advertises
-`192.0.2.0/24`. It routes between the overlay and the LAN, and every remote peer goes
-through it to reach the house. X99A and the B860H also run the NetBird client but advertise
-no subnet. Nothing here lives in OpenTofu; the pieces are the container's own config, the
+The `61-Subnets` route for `192.0.2.0/24` lists two routing peers: `F4DCA-PG15` (CT 100,
+`192.0.2.2`) and `F4DCA-B860H`. CT 100 routes between the overlay and the LAN and
+masquerades mesh traffic; the B860H is a second path into the same subnet. X99A runs the
+NetBird client but advertises no subnet. Nothing here lives in OpenTofu; the pieces are the container's own config, the
 NetBird dashboard, and one static route on each host that needs layer-3 access into the
 mesh.
 
@@ -570,7 +570,7 @@ mesh.
 | CT 102 `192.0.2.254` | plain LAN host with a route to the dv6 LAN only | `post-up ip route add 198.51.100.0/24 via 192.0.2.2` |
 | `compute` `.159` and `compute-alt` `.201` (PG15 CT 201) | plain LAN hosts, no overlay route | `ip route get 100.64.1.11` resolves `via 192.0.2.1`, so the packet dies at the gateway |
 
-A separate peer named in `netbird routes list` offers an exit node (`F4DCA-B860H`); it is not selected. CT 100 also reports the default routes in its Networks line, but nothing uses it as an exit node today.
+Three peers are configured as exit nodes: `F4DCA-PG15`, `F4DCA-dv6` and `F4DCA-B860H`. None is selected by default; the operator picks one in the client. CT 100 also reports the default routes in its Networks line.
 
 ### The two directions
 

@@ -14,7 +14,7 @@ use the documentation ranges from RFC 5737.
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}}}%%
 flowchart TB
-    subgraph NET_192_0_2_0_24["192.0.2.0/24 (advertised by CT 100 on PG15)"]
+    subgraph NET_192_0_2_0_24["192.0.2.0/24 (advertised by PG15 and B860H)"]
         direction TB
         subgraph PG15["PG15<br/>192.0.2.10"]
             direction TB
@@ -56,7 +56,7 @@ flowchart TB
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}}}%%
 flowchart TB
-    subgraph NET_198_51_100_0_24["198.51.100.0/24 (advertised by dv6)"]
+    subgraph NET_198_51_100_0_24["198.51.100.0/24 (advertised by dv6 and agents@dv6)"]
         direction TB
         subgraph DV6["dv6<br/>198.51.100.10<br/>DNS + subnet router<br/>Pi-hole + unbound"]
             direction TB
