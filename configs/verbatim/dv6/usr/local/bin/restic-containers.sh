@@ -1,20 +1,24 @@
 #!/bin/bash
 set -euo pipefail
 
-export RESTIC_REPOSITORY="sftp:restic@100.64.0.13:/mnt/pool/restic-backups"
-export RESTIC_PASSWORD_FILE="<redacted credential file>"
+export RESTIC_REPOSITORY="sftp://restic@192.0.2.24:2022//"
+export RESTIC_PASSWORD_FILE="/etc/restic-password"
 export RESTIC_CACHE_DIR="/var/cache/restic"
 
-trap 'incus start --all' EXIT
+mountpoint -q /mnt/hdd/incus/btrfs-pool || { echo "btrfs-hdd not mounted" >&2; exit 1; }
 
-incus stop --all --timeout 120
+names=$(incus list -f csv -c n) || { echo "incus list failed" >&2; exit 1; }
 
-restic backup \
-  /var/lib/incus/storage-pools/ssd/containers \
-  /mnt/hdd/incus/storage-pools/default/containers \
-  /mnt/hdd/agents \
-  --tag incus
+while IFS= read -r name; do
+  [ -n "$name" ] || continue
+  incus snapshot delete "$name" restic 2>/dev/null || true
+  incus snapshot create "$name" restic </dev/null
+  trap 'incus snapshot delete "$name" restic 2>/dev/null || true' EXIT
+  restic backup /var/lib/incus/storage-pools/*/*-snapshots/"$name"/restic --tag incus
+  incus snapshot delete "$name" restic
+  trap - EXIT
+done <<<"$names"
 
-incus start --all
+restic backup /mnt/hdd/agents /mnt/hdd/karakeep --tag incus
 
-restic forget --tag incus --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+restic forget --tag incus --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune

@@ -14,6 +14,6 @@ iface br0 inet dhcp
     bridge_ports eno1
     bridge_stp off
     bridge_fd 0
-    hwaddress 02:00:00:00:00:01
+    hwaddress <mac>
 
 iface br0 inet6 auto

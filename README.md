@@ -14,58 +14,65 @@ use the documentation ranges from RFC 5737.
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}}}%%
 flowchart TB
-    CF["Cloudflare DNS<br/>example.net<br/>public internet"]
-
-    subgraph LAN["192.0.2.0/24"]
-        subgraph PG15["PG15 .10, Proxmox VE"]
-            CT100["CT 100 netbird<br/>100.64.0.11<br/>advertises 192.0.2.0/24"]
+    subgraph NET_192_0_2_0_24["192.0.2.0/24"]
+        direction TB
+        subgraph PG15["PG15<br/>192.0.2.10"]
+            direction TB
+            CT100["CT 100 netbird<br/>100.64.0.11<br/>mesh peer for the LAN"]
+            CT101["CT 101 nginxproxymanager<br/>192.0.2.23<br/>TLS"]
             CT102["CT 102 cloudflared"]
-            CT101["CT 101 nginxproxymanager<br/>192.0.2.3<br/>TLS"]
             GUESTS["PG15 guests<br/>CT 103-106, 200-203, 205-210"]
             IMMICH["CT 204 immich"]
-            PG15HOST["PG15 host<br/>PBS client"]
+            CT100 ~~~ CT101
+            CT101 ~~~ CT102
+            CT102 ~~~ GUESTS
+            GUESTS ~~~ IMMICH
         end
-        X99A["X99A<br/>PBS .21:8007<br/>compute .22"]
-        B860H["B860H<br/>Pi-hole + unbound"]
-    end
-
-    subgraph DV6LAN["198.51.100.0/24"]
-        subgraph DV6["dv6 .10"]
+        subgraph X99A["X99A<br/>192.0.2.20"]
             direction TB
-            PBS6["PBS :8007"]
-            AG["agents .11:22"]
-            RF["routefinder .12:8000"]
-            OL["overleaf .13:7777"]
-            MCP["mcp .14:3000"]
-            KAR["karakeep .15:3000"]
-            %% keep the dv6 services in one vertical column
-            PBS6 ~~~ AG
-            AG ~~~ RF
-            RF ~~~ OL
-            OL ~~~ MCP
-            MCP ~~~ KAR
+            PBS["pbs<br/>192.0.2.21"]
+            COMPUTE["compute<br/>192.0.2.22"]
+            WIN10["win10<br/>192.0.2.29"]
+            LLM["LLM endpoint<br/>100.64.0.13:8080"]
+            PBS ~~~ COMPUTE
+            COMPUTE ~~~ WIN10
+            WIN10 ~~~ LLM
         end
+        B860H["B860H<br/>192.0.2.30"]
     end
-
-    subgraph ACCESS[" "]
-        direction LR
-        OPS(("Operator / NetBird peers"))
-        MESH(("NetBird mesh"))
-        OPS --- MESH
-    end
-    style ACCESS fill:none,stroke:none
-
-    LAN --- MESH
-    DV6LAN --- MESH
+    MESH(("NetBird mesh"))
+    X99A -.->|"100.64.0.13"| MESH
+    B860H -.->|"100.64.0.12"| MESH
     CT100 -->|"LAN"| CT101
     CT101 -->|"LAN proxy"| GUESTS
-    PG15HOST -. "PBS + restic" .-> X99A
-    PG15HOST -. "PBS backup" .-> PBS6
-    OL -. "public" .-> CT102
-    KAR -. "published name" .-> CT101
-    IMMICH -. "public" .-> CT102
-    CT102 -. "tunnel" .-> CF
+    PG15 -.->|"CT 100 · 100.64.0.11"| MESH
+    CT101 --- CT102
+    %% not drawn (cross-subnet): PG15 -. "PBS backup" .-> DV6
+    %% not drawn (cross-subnet): OVERLEAF -. "public" .-> CT102
+    %% not drawn (cross-subnet): KARAKEEP -. "published name" .-> CT101
+    %% not drawn (cross-subnet): CT102 -. "tunnel" .-> CF
 ```
+
+```mermaid
+%%{init: {"flowchart": {"curve": "linear"}}}%%
+flowchart TB
+    subgraph NET_198_51_100_0_24["198.51.100.0/24 · advertised by dv6"]
+        direction TB
+        DV6["dv6<br/>198.51.100.10"]
+        AGENTS["agents<br/>198.51.100.11"]
+        ROUTEFINDER["routefinder<br/>198.51.100.12"]
+        OVERLEAF["overleaf<br/>198.51.100.13"]
+        MCP["mcp<br/>198.51.100.14"]
+        KARAKEEP["karakeep<br/>198.51.100.15"]
+    end
+    MESH(("NetBird mesh"))
+    DV6 -.->|"100.64.1.11"| MESH
+    AGENTS -.->|"100.64.1.12"| MESH
+    %% not drawn (cross-subnet): PG15 -. "PBS backup" .-> DV6
+    %% not drawn (cross-subnet): OVERLEAF -. "public" .-> CT102
+    %% not drawn (cross-subnet): KARAKEEP -. "published name" .-> CT101
+```
+
 <!-- topology:end -->
 
 ## Machines
