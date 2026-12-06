@@ -38,7 +38,7 @@ flowchart TB
             COMPUTE ~~~ WIN10
             WIN10 ~~~ LLM
         end
-        B860H["B860H<br/>192.0.2.30"]
+        B860H["B860H · 192.0.2.30<br/>DNS for the LAN<br/>Pi-hole + unbound"]
     end
     MESH(("NetBird mesh"))
     X99A -.->|"100.64.0.13"| MESH
@@ -58,12 +58,18 @@ flowchart TB
 flowchart TB
     subgraph NET_198_51_100_0_24["198.51.100.0/24 · advertised by dv6"]
         direction TB
-        DV6["dv6<br/>198.51.100.10"]
-        AGENTS["agents<br/>198.51.100.11"]
-        ROUTEFINDER["routefinder<br/>198.51.100.12"]
-        OVERLEAF["overleaf<br/>198.51.100.13"]
-        MCP["mcp<br/>198.51.100.14"]
-        KARAKEEP["karakeep<br/>198.51.100.15"]
+        subgraph DV6["dv6 · 198.51.100.10<br/>DNS + subnet router<br/>Pi-hole + unbound"]
+            direction TB
+            AGENTS["agents<br/>198.51.100.11"]
+            ROUTEFINDER["routefinder<br/>198.51.100.12"]
+            OVERLEAF["overleaf<br/>198.51.100.13"]
+            MCP["mcp<br/>198.51.100.14"]
+            KARAKEEP["karakeep<br/>198.51.100.15"]
+            AGENTS ~~~ ROUTEFINDER
+            ROUTEFINDER ~~~ OVERLEAF
+            OVERLEAF ~~~ MCP
+            MCP ~~~ KARAKEEP
+        end
     end
     MESH(("NetBird mesh"))
     DV6 -.->|"100.64.1.11"| MESH

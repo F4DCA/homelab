@@ -53,7 +53,7 @@ id_of() { printf '%s' "$1" | tr '[:lower:]' '[:upper:]' | tr -c 'A-Z0-9\n' '_' |
 
 declare -a ids=() disps=() labels=() nets=() meshes=() notes_=()
 declare -a xn_id=() xn_grp=() xn_lab=() xedges=()
-declare -A parent_of=()
+declare -A parent_of=() label_of=()
 in_addr=0 in_topo=0
 
 while IFS= read -r line; do
@@ -83,6 +83,11 @@ while IFS= read -r line; do
     if [ "$in_topo" = 1 ]; then
         case "$line" in ''|\#*) continue ;; esac
         case "$line" in
+            'label '*)
+                spec="${line#label }"
+                label_of["$(printf '%s' "${spec%%|*}" | tr -d ' ')"]="$(
+                    printf '%s' "${spec#*|}" | sed 's/^ *//; s/ *$//')"
+                continue ;;
             'parent '*)
                 spec="${line#parent }"
                 phost="$(printf '%s' "${spec%%:*}" | tr -d ' ')"
@@ -107,7 +112,12 @@ done <"$src"
 # position in the extras array index into the table arrays and draw a stranger.
 node_line() {
     case "${1:-}" in
-        ids) printf '%s["%s<br/>%s"]' "${ids[$2]}" "${disps[$2]}" "${labels[$2]}" ;;
+        ids)
+            if [ -n "${label_of[${ids[$2]}]:-}" ]; then
+                printf '%s["%s"]' "${ids[$2]}" "${label_of[${ids[$2]}]}"
+            else
+                printf '%s["%s<br/>%s"]' "${ids[$2]}" "${disps[$2]}" "${labels[$2]}"
+            fi ;;
         xn)  printf '%s["%s"]' "${xn_id[$2]}" "${xn_lab[$2]}" ;;
     esac
 }
@@ -168,8 +178,13 @@ emit_net() {
         [ "${nets[$i]}" = "$n" ] || continue
         [ -z "${parent_of[${ids[$i]}]:-}" ] || continue
         if has_children "${ids[$i]}"; then
-            printf '        subgraph %s["%s<br/>%s"]\n            direction TB\n' \
-                "${ids[$i]}" "${disps[$i]}" "${labels[$i]}"
+            if [ -n "${label_of[${ids[$i]}]:-}" ]; then
+                printf '        subgraph %s["%s"]\n            direction TB\n' \
+                    "${ids[$i]}" "${label_of[${ids[$i]}]}"
+            else
+                printf '        subgraph %s["%s<br/>%s"]\n            direction TB\n' \
+                    "${ids[$i]}" "${disps[$i]}" "${labels[$i]}"
+            fi
             children_of "${ids[$i]}"
             printf '        end\n'
         else

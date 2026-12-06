@@ -37,6 +37,12 @@ LLM     | 192.0.2.0/24 | LLM endpoint<br/>100.64.0.13:8080
 # Guests drawn inside their host's box rather than beside it.
 parent PG15: CT100 CT101 CT102 GUESTS IMMICH
 parent X99A: PBS COMPUTE WIN10 LLM
+parent DV6: AGENTS ROUTEFINDER OVERLEAF MCP KARAKEEP
+
+# Role lines for the boxes: `label ID | text`. Both resolver/router hosts run
+# the same Pi-hole + unbound pair for their own subnet.
+label DV6   | dv6 · 198.51.100.10<br/>DNS + subnet router<br/>Pi-hole + unbound
+label B860H | B860H · 192.0.2.30<br/>DNS for the LAN<br/>Pi-hole + unbound
 
 # Edges, mermaid syntax, emitted after the generated ones. Everything to the
 # left must be an id from this block or from the addressing table.
