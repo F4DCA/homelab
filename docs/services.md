@@ -199,7 +199,7 @@ containers run on the host.
 
 All three units live in `/etc/systemd/system`, run as `llama-server:llama-server` from
 `/home/llama-server`, and restart on failure. They are **disabled**: the operator confirms
-the host now serves Strata with Qwen3.6, so none of these is the current LLM.
+the host now serves Strata with Qwen4-35B-A3B, so none of these is the current LLM.
 `llama-server.service` and `llama-server-cpu.service` declare `Conflicts=` against each
 other; the embedding unit declares a conflict with the CPU unit.
 
@@ -215,10 +215,12 @@ of them; it is Strata. The embedding unit's `:8081` did not appear in the listen
 ### Strata (current LLM)
 
 - User unit: `/home/llama-server/.config/systemd/user/strata.service`.
-- `ExecStart=/home/llama-server/.local/bin/strata launch --family qwen36 --model ud-q6_k_xl
-  --vision on --parallel 1 --mtp on --access lan --port 8080 --context 64k --drafting mtp
-  --no-tui`; `ExecStop=... --stop`.
-- Model: `/home/llama-server/.local/share/strata/Strata-data/models/qwen36-UD-Q6_K_XL/Qwen3.6-35B-A3B-UD-Q6_K_XL.gguf`.
+- `ExecStart` runs `strata launch` with `--family qwen4 --model ud-q6_k_xl --vision on
+  --parallel 1 --mtp on --access lan --port 8080 --context 256k --drafting mtp --no-tui`;
+  `ExecStop=... --stop`. TODO: re-read the unit with `systemctl --user cat` on X99A, because
+  this line was rebuilt from the served model rather than read from the host.
+- Model id as served: `qwen4-35b-a3b-ud-q6_k_xl`, `owned_by: strata`, 262144-token context,
+  text plus image input (checked against `/v1/models` on 2026-12-06).
 - Runtime components are Strata `0.1.58`, with the HIP/RX6000 engine. The serving process
   runs as `llama-server` and listens `0.0.0.0:8080`; the vision helper reads
   `mmproj-F16.gguf`.

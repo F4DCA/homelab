@@ -122,7 +122,7 @@ script links). See [community-scripts.md](community-scripts.md#guest-provenance)
 | 101 | nginxproxymanager | LXC | `local-lvm` | `192.0.2.23/24` | 2c / 256M / 8G | `proxy` | Nginx Proxy Manager: TLS termination and proxy hosts; proxy host table lives in its DB, **TODO** |
 | 102 | cloudflared | LXC | `local-lvm` | `192.0.2.254/24` | 1c / 128M / 2G | `network` | Cloudflare Tunnel connector; tunnel/zone wiring **TODO** |
 | 103 | syncthing | LXC | `local-lvm` | `192.0.2.254/24` | 2c / 256M / 8G | `sync` | Syncthing file sync; peers and shared folders **TODO**; `mp0` `/mnt/hdd/syncthing` |
-| 104 | sftpgo | LXC | `local-lvm` | `192.0.2.24/24` | 2c / 128M / 4G | `sftp;webdav` | SFTP / WebDAV file server; exported users **TODO**; `mp0` `/mnt/hdd/sftpgo` |
+| 104 | sftpgo | LXC | `local-lvm` | `192.0.2.24/24` | 2c / 128M / 4G | `sftp;webdav` | SFTP / WebDAV file server; exported users `agents` (this workspace), `restic` (dv6's container snapshots) and `operator` (X99A's sshfs mount); `mp0` `/mnt/hdd/sftpgo` |
 | 105 | baikal | LXC | `local-lvm` | `192.0.2.254/24` | 1c / 128M / 4G | `caldav;carddav` | Baïkal CalDAV / CardDAV server; DAV base URL **TODO** |
 | 106 | ntfy | LXC | `local-lvm` | `192.0.2.254/24` | 1c / 128M / 2G | `notification` | ntfy push notification server; receives SMART topics `smartd-pg15`, `smartd-x99a`, `smartd-dv6` and SnapRAID topic `snapraid-x99a`; no auth, 12 h cache. See [services.md](services.md#notifications) |
 | 200 | haos | QEMU VM | `local-lvm` | no static IP (guest-controlled, `net0` on `vmbr0`) | 2c / 4096M / 32G | `automation;home` | Home Assistant OS: `q35`, `ovmf`, `efidisk0` 4M, `scsi0` 32G `discard=on,ssd=1`, `serial0=socket`, QEMU agent on; smart-home entities **TODO** |

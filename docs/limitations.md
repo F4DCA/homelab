@@ -121,16 +121,23 @@ Rotating the token means creating it on the host, then `sops --set` into the env
 
 The committed lock file covers linux and darwin on amd64 and arm64. A clone on another platform fails lock verification until the provider is re-locked for it. Tool binaries come from mise shims, so a shell that skips mise activation answers `No version is set for shim: tofu` outside the repo directory.
 
-## The restic bind backup is on the pool it protects
+## Two restic jobs, two different destinations
+
+They are often described as one backup chain. They are not.
 
 PG15's `restic-binds.timer` writes to `sftp:restic@192.0.2.20:/mnt/pool/restic-backups`.
 `/mnt/pool` is the mergerfs pool on X99A, protected by SnapRAID but on the same machine and
 the same disks, so it is not a second copy. Keep the PBS copies on dv6 as the offsite copy.
 
-dv6's `restic-containers.timer` writes to the same repository, in its own tag. Losing the
-X99A pool therefore takes out the Incus container snapshots as well as the PG15 bind mounts,
-and neither is recoverable from dv6: the only independent copies there are the PBS
-datastores.
+dv6's `restic-containers.timer` writes somewhere else: SFTPGo on PG15, CT 104, over SSH
+`sftp://restic@192.0.2.24:2022//`, which lands on PG15's own HDD through the `mp0`
+bind at `/mnt/hdd/sftpgo`. So an X99A loss takes the PG15 bind snapshots but leaves the Incus
+container snapshots intact, and a PG15 loss does the reverse. The `operator` account on the same
+SFTPGo serves X99A's `/mnt/pg15` sshfs mount, and `agents` is this workspace's own login
+there; the `restic` account exists for the container snapshots specifically.
+
+Both jobs keep 7 daily / 4 weekly / 12 monthly. Neither is a second copy of the thing it
+backs up, so the PBS datastores on dv6 and X99A remain the independent copies.
 
 ## The X99A PBS datastore has no parity
 
