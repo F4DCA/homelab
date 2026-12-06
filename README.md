@@ -4,9 +4,11 @@ Four machines run this lab: PG15, X99A, the B860H and dv6 with its Incus guests.
 devices and unrelated NetBird peers are left out. The inventories in [`docs/`](docs/) go
 machine by machine, then cover how the network fits together.
 
-The hardware, guests and ports below come from root audits of PG15, X99A and dv6 on
-2026-11-10, with the dv6 guest list and its open ports rechecked on 2026-11-21. Addresses
-use the documentation ranges from RFC 5737.
+The hardware, guests and ports below come from root audits of PG15, X99A and dv6: the base
+audit was 2026-11-10, the dv6 guest list was rechecked 2026-11-21, and the X99A storage was
+recaptured on 2026-12-05 and 2026-12-06 after the disk rework. Addresses use the
+documentation ranges from RFC 5737; the topology diagram below is generated from the
+addressing table in the private repository, so it moves without hand editing.
 
 ## Topology
 
@@ -114,7 +116,7 @@ published through the Cloudflare tunnel.
 | 101 | `nginxproxymanager` | TLS termination and reverse proxy | 80, 443, 81 | running |
 | 102 | `cloudflared` | Cloudflare Tunnel connector | none | running |
 | 103 | `syncthing` | File sync | 8384, 22000, 21027/udp | running |
-| 104 | `sftpgo` | SFTP and WebDAV | 2022, 8080, 8090 | running |
+| 104 | `sftpgo` | SFTP and WebDAV; the `restic` account holds dv6's container snapshots | 2022, 8080, 8090 | running |
 | 105 | `baikal` | CalDAV and CardDAV | 80 | running |
 | 106 | `ntfy` | Push notifications; alert sink for SMART and SnapRAID | 80 | running |
 | 200 | `haos` | Home Assistant OS VM | 8123, 4357, 18555 | running |
@@ -140,14 +142,18 @@ storage.
 | Guest or service | Address | Ports | Role |
 | --- | --- | --- | --- |
 | `proxmox-backup-server` (`x99a-pbs`) | `192.0.2.21` | 8007 | PBS, datastore `pg15` |
-| `agents` (`compute`) | `192.0.2.22` | 22 | 20 cores, 24 GB, RX 6700 XT; `ssh compute` |
-| Strata (host user unit) | `192.0.2.20` | 8080 | LLM server, Qwen3.6 |
+| `agents` (`compute`) | `192.0.2.22` | 22 | 16 cores, 16 GB, 16 GB rootfs on the `ssd` pool; `ssh compute` as root |
+| Strata (host user unit) | `192.0.2.20` | 8080 | LLM server, Qwen4-35B-A3B |
 
-PG15's restic job writes to `/mnt/pool/restic-backups` on X99A. dv6's job is reported to
-write to the SFTPGo tree on PG15 (CT 104) instead since 2026-11-15, but the host has not been
-recaptured (see [`docs/machines.md`](docs/machines.md)). The Immich ML container is
-stopped. Bulk storage is mergerfs `/mnt/pool` over `/mnt/static`,
-`/mnt/scratch1` and `/mnt/scratch2`, with `/mnt/parity` as SnapRAID parity.
+Two restic jobs, and they land on different disks. PG15's bind snapshots go to
+`/mnt/pool/restic-backups` on X99A, which is the pool it protects, so it is not a second copy.
+dv6's container snapshots go to the SFTPGo tree on PG15 (CT 104) at
+`sftp://restic@192.0.2.24:2022/`, which lands on PG15's own HDD — so each job survives the loss
+of the other machine, and neither survives the loss of the one it writes to. The `restic`
+account there is rooted at `/restic/`, separate from the other accounts on that server. The
+Immich ML container is stopped. Bulk storage is mergerfs `/mnt/pool` over `/mnt/d1`,
+`/mnt/d2` and `/mnt/d3` (1 TB + 500 GB + 500 GB), with a whole 1 TB `/mnt/parity` disk as
+SnapRAID parity.
 
 Details: [`docs/machines.md`](docs/machines.md).
 
