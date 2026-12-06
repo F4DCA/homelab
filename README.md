@@ -10,6 +10,7 @@ use the documentation ranges from RFC 5737.
 
 ## Topology
 
+<!-- topology:start -->
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}}}%%
 flowchart TB
@@ -65,6 +66,7 @@ flowchart TB
     IMMICH -. "public" .-> CT102
     CT102 -. "tunnel" .-> CF
 ```
+<!-- topology:end -->
 
 ## Machines
 
