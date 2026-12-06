@@ -132,9 +132,9 @@ the same disks, so it is not a second copy. Keep the PBS copies on dv6 as the of
 dv6's `restic-containers.timer` writes somewhere else: SFTPGo on PG15, CT 104, over SSH
 `sftp://restic@192.0.2.24:2022//`, which lands on PG15's own HDD through the `mp0`
 bind at `/mnt/hdd/sftpgo`. So an X99A loss takes the PG15 bind snapshots but leaves the Incus
-container snapshots intact, and a PG15 loss does the reverse. The `operator` account on the same
-SFTPGo serves X99A's `/mnt/pg15` sshfs mount, and `agents` is this workspace's own login
-there; the `restic` account exists for the container snapshots specifically.
+container snapshots intact, and a PG15 loss does the reverse. The accounts on that SFTPGo are rooted
+separately, so the repository is not exposed to the others: `restic` sees `/restic/`, `agents`
+sees `/agents/`, and only `operator` — X99A's `/mnt/pg15` sshfs mount — sees the whole tree.
 
 Both jobs keep 7 daily / 4 weekly / 12 monthly. Neither is a second copy of the thing it
 backs up, so the PBS datastores on dv6 and X99A remain the independent copies.
