@@ -53,7 +53,7 @@ id_of() { printf '%s' "$1" | tr '[:lower:]' '[:upper:]' | tr -c 'A-Z0-9\n' '_' |
 
 declare -a ids=() disps=() labels=() nets=() meshes=() notes_=()
 declare -a xn_id=() xn_grp=() xn_lab=() xedges=()
-declare -A parent_of=() label_of=()
+declare -A parent_of=() label_of=() adv_of=()
 in_addr=0 in_topo=0
 
 while IFS= read -r line; do
@@ -83,6 +83,11 @@ while IFS= read -r line; do
     if [ "$in_topo" = 1 ]; then
         case "$line" in ''|\#*) continue ;; esac
         case "$line" in
+            'advertise '*)
+                spec="${line#advertise }"
+                adv_of["$(printf '%s' "${spec%%:*}" | tr -d ' ')"]="$(
+                    printf '%s' "${spec#*:}" | sed 's/^ *//; s/ *$//')"
+                continue ;;
             'label '*)
                 spec="${line#label }"
                 label_of["$(printf '%s' "${spec%%|*}" | tr -d ' ')"]="$(
@@ -164,16 +169,11 @@ netof() {
 emit_net() {
     local n="$1" gid adv i j e l r ln rn
     gid="NET_$(printf '%s' "$n" | tr -c 'A-Za-z0-9\n' '_')"
-    adv=""
-    for i in "${!ids[@]}"; do
-        [ "${nets[$i]}" = "$n" ] || continue
-        printf '%s' "${notes_[$i]}" | grep -qi 'advertis' || continue
-        adv="${adv:+$adv, }${disps[$i]}"
-    done
+    adv="${adv_of[$n]:-}"
     printf '```mermaid\n'
     printf '%s\n' '%%{init: {"flowchart": {"curve": "linear"}}}%%'
     printf 'flowchart TB\n'
-    printf '    subgraph %s["%s"]\n        direction TB\n' "$gid" "$n${adv:+ · advertised by $adv}"
+    printf '    subgraph %s["%s"]\n        direction TB\n' "$gid" "$n${adv:+ (advertised by $adv)}"
     for i in "${!ids[@]}"; do
         [ "${nets[$i]}" = "$n" ] || continue
         [ -z "${parent_of[${ids[$i]}]:-}" ] || continue

@@ -14,7 +14,7 @@ use the documentation ranges from RFC 5737.
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}}}%%
 flowchart TB
-    subgraph NET_192_0_2_0_24["192.0.2.0/24"]
+    subgraph NET_192_0_2_0_24["192.0.2.0/24 (advertised by CT 100 on PG15)"]
         direction TB
         subgraph PG15["PG15<br/>192.0.2.10"]
             direction TB
@@ -38,14 +38,14 @@ flowchart TB
             COMPUTE ~~~ WIN10
             WIN10 ~~~ LLM
         end
-        B860H["B860H · 192.0.2.30<br/>DNS for the LAN<br/>Pi-hole + unbound"]
+        B860H["B860H<br/>192.0.2.30<br/>DNS for the LAN<br/>Pi-hole + unbound"]
     end
     MESH(("NetBird mesh"))
     X99A -.->|"100.64.0.13"| MESH
     B860H -.->|"100.64.0.12"| MESH
     CT100 -->|"LAN"| CT101
     CT101 -->|"LAN proxy"| GUESTS
-    PG15 -.->|"CT 100 · 100.64.0.11"| MESH
+    PG15 -.->|"via CT 100, 100.64.0.11"| MESH
     CT101 --- CT102
     %% not drawn (cross-subnet): PG15 -. "PBS backup" .-> DV6
     %% not drawn (cross-subnet): OVERLEAF -. "public" .-> CT102
@@ -56,9 +56,9 @@ flowchart TB
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}}}%%
 flowchart TB
-    subgraph NET_198_51_100_0_24["198.51.100.0/24 · advertised by dv6"]
+    subgraph NET_198_51_100_0_24["198.51.100.0/24 (advertised by dv6)"]
         direction TB
-        subgraph DV6["dv6 · 198.51.100.10<br/>DNS + subnet router<br/>Pi-hole + unbound"]
+        subgraph DV6["dv6<br/>198.51.100.10<br/>DNS + subnet router<br/>Pi-hole + unbound"]
             direction TB
             AGENTS["agents<br/>198.51.100.11"]
             ROUTEFINDER["routefinder<br/>198.51.100.12"]

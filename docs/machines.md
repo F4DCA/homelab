@@ -39,16 +39,21 @@ parent PG15: CT100 CT101 CT102 GUESTS IMMICH
 parent X99A: PBS COMPUTE WIN10 LLM
 parent DV6: AGENTS ROUTEFINDER OVERLEAF MCP KARAKEEP
 
+# Who the subnet is routed by. The LAN's router is CT 100 inside PG15, so it
+# cannot be derived from a row; the offsite LAN is dv6 itself.
+advertise 192.0.2.0/24: CT 100 on PG15
+advertise 198.51.100.0/24: dv6
+
 # Role lines for the boxes: `label ID | text`. Both resolver/router hosts run
 # the same Pi-hole + unbound pair for their own subnet.
-label DV6   | dv6 · 198.51.100.10<br/>DNS + subnet router<br/>Pi-hole + unbound
-label B860H | B860H · 192.0.2.30<br/>DNS for the LAN<br/>Pi-hole + unbound
+label DV6   | dv6<br/>198.51.100.10<br/>DNS + subnet router<br/>Pi-hole + unbound
+label B860H | B860H<br/>192.0.2.30<br/>DNS for the LAN<br/>Pi-hole + unbound
 
 # Edges, mermaid syntax, emitted after the generated ones. Everything to the
 # left must be an id from this block or from the addressing table.
 CT100 -->|"LAN"| CT101
 CT101 -->|"LAN proxy"| GUESTS
-PG15 -.->|"CT 100 · 100.64.0.11"| MESH
+PG15 -.->|"via CT 100, 100.64.0.11"| MESH
 CT101 --- CT102
 # PG15 -. "PBS + restic" .-> X99A
 PG15 -. "PBS backup" .-> DV6
