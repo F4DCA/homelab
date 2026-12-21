@@ -1,17 +1,10 @@
 # homelab
 
-Four machines run this lab: **PG15**, **X99A**, the **B860H** and **dv6** with its Incus
-guests. Personal devices and unrelated mesh peers are left out. The inventories in
-[`docs/`](docs/) go machine by machine, then cover how the network fits together.
+Four machines run this lab. PG15 holds the Proxmox guests, X99A holds bulk storage and the LAN-side backup server, the B860H answers DNS for the main LAN, and dv6 holds the offsite copy, its Incus guests and the authoring container. Personal devices and unrelated mesh peers are outside the record. The inventories in [`docs/`](docs/) go machine by machine, then cover the network that joins them.
 
-Addresses use the documentation ranges from RFC 5737 and RFC 6598. Hostnames and the domain
-are placeholders (`example.net`). The topology below is **generated** from the addressing
-table in the private repository this is published from, so it moves without hand editing.
+Addresses use the documentation ranges from RFC 5737 and RFC 6598. Hostnames and the domain are placeholders (`example.net`). The topology below is generated from the addressing table in the private repository this is published from.
 
-Facts here come from root audits of PG15, X99A and dv6: the base audit was 2026-11-10, the dv6
-guest list was rechecked 2026-11-21, and X99A's storage was recaptured on 2026-12-05 and
-2026-12-06 after the disk rework. Where this file and the per-machine documents disagree, the
-documents are the record.
+Facts come from root audits of PG15, X99A and dv6. The base audit was 2026-11-10, the dv6 guest list was rechecked on 2026-11-21, X99A's storage was recaptured on 2026-12-05 and 2026-12-06 after the disk rework, and the proxy-host list was captured on 2026-12-12. Where this file and the per-machine documents disagree, the documents are the record.
 
 ## Topology
 
@@ -86,187 +79,146 @@ flowchart TB
 
 <!-- topology:end -->
 
-Reading it: two subnets, each routed onto the mesh by two peers. Inside each subnet the hosts
-are boxes and their guests are stacked inside them. One host on each side is also the subnet's
-DNS resolver — the B860H for `192.0.2.0/24`, dv6 for `198.51.100.0/24`, both running the same
-Pi-hole + unbound pair.
+Each subnet has two routing peers onto the mesh. Hosts appear as boxes and their guests stack inside them. One host on each side also runs DNS for its subnet: the B860H for `192.0.2.0/24` and dv6 for `198.51.100.0/24`. Both run the same Pi-hole and unbound pair.
 
 ## Machines
 
 | Machine | LAN | Mesh | Base | Role |
 | --- | --- | --- | --- | --- |
-| `PG15` | `192.0.2.10` | none on the host; CT 100 is the peer | Debian 13, Proxmox VE | LAN services, TLS, the tunnel, PBS target for X99A |
-| `X99A` | `192.0.2.20` | `100.64.0.13` | Arch Linux, Incus | Bulk storage, LAN-side PBS, build node, LLM endpoint |
-| `B860H` | `192.0.2.30` | `100.64.0.12` | Armbian, ZTE ZXV10 B860H v2 | DNS for the LAN; second routing peer |
-| `dv6` | `198.51.100.10` | `100.64.1.11` | Debian 13, Incus | Offsite PBS, offsite DNS, Syncthing, authoring containers |
-
-## Hardware
+| `PG15` | `192.0.2.10` | none on the host; CT 100 is the peer | Debian 13, Proxmox VE | 17 LXC containers and one VM, TLS, the tunnel connector |
+| `X99A` | `192.0.2.20` | `100.64.0.13` | Arch Linux, Incus | Bulk storage, LAN PBS, build node, Strata LLM |
+| `B860H` | `192.0.2.30` | `100.64.0.12` | Armbian, ZTE ZXV10 B860H v2 | DNS for the main LAN, second routing peer |
+| `dv6` | `198.51.100.10` | `100.64.1.11` | Debian 13, Incus | Offsite PBS and DNS, authoring container, Syncthing |
 
 | Machine | CPU | RAM | Storage |
 | --- | --- | --- | --- |
-| `PG15` | Intel Core i5-9300H, 4C/8T | 16 GB | 512 GB NVMe for `local`/`local-lvm`, 1 TB HDD for `local-hdd` |
-| `X99A` | Intel Xeon E5-2696v4, 22C/44T | 64 GB | 512 GB NVMe, 240 GB SATA SSD (Incus thin pool), 1 TB parity HDD, 1 TB data HDD, 2× 500 GB HDD, 320 GB USB HDD |
+| `PG15` | Intel Core i5-9300H, 4C/8T | 16 GB | 476.9 GB NVMe for `local` and `local-lvm`, 931.5 GB HDD for `local-hdd` |
+| `X99A` | Intel Xeon E5-2696v4, 22C/44T | 64 GB | 512 GB NVMe, 2× 240 GB SATA SSD, 1 TB parity HDD, 1 TB data HDD, 2× 500 GB HDD, 320 GB USB HDD |
 | `B860H` | Amlogic S905X, 4× A53 | 2 GB | 8 GB eMMC |
-| `dv6` | Intel Core i7-2720QM, 4C/8T | 16 GB | 120 GB SSD, 1 TB HDD |
+| `dv6` | Intel Core i7-2720QM, 4C/8T | 16 GB | 119 GB ORICO SSD, 931 GB Toshiba HDD |
 
-All disks report SMART PASSED at the last capture. X99A's spinners are the interesting set:
-a 1 TB parity disk in front of three data disks, described in
-[`docs/machines.md`](docs/machines.md#disks).
+All disks report SMART PASSED at the last capture. [docs/machines.md](docs/machines.md) carries each machine's disks, guests and capture dates.
 
 ## What runs where
 
-Private service traffic stays on the mesh. Exactly one service is published to the internet:
-`overleaf`, through the Cloudflare tunnel. `immich` was withdrawn from the tunnel and is LAN
-and mesh only.
+Private service traffic stays on the LAN and the mesh. `overleaf` is the service published through the Cloudflare tunnel. Immich is reachable through CT 101 as `photos.example.net` and stays out of the tunnel.
 
 ### PG15
 
 | VMID | Guest | Role | Ports | State |
 | --- | --- | --- | --- | --- |
-| 100 | `netbird` | Mesh peer, LAN router, SSH jump host | 53, 51820/udp | running |
+| 100 | `netbird` | Mesh peer, LAN router and SSH jump host | 53, 51820/udp | running |
 | 101 | `nginxproxymanager` | TLS termination and reverse proxy | 80, 443, 81 | running |
 | 102 | `cloudflared` | Cloudflare Tunnel connector | none | running |
 | 103 | `syncthing` | File sync | 8384, 22000, 21027/udp | running |
 | 104 | `sftpgo` | SFTP and WebDAV; the `restic` account receives dv6's container snapshots | 2022, 8080, 8090 | running |
 | 105 | `baikal` | CalDAV and CardDAV | 80 | running |
-| 106 | `ntfy` | Push notifications; the alert sink for SMART and SnapRAID | 80 | running |
+| 106 | `ntfy` | Push notifications, alert sink for SMART and SnapRAID | 80 | running |
 | 200 | `haos` | Home Assistant OS VM | 8123, 4357, 18555 | running |
-| 201 | `agents` | **`compute-alt`**, the fallback offload node | 22 | running |
+| 201 | `agents` | `compute-alt`, the fallback offload node | 22 | running |
 | 202 | `llama-server` | llama.cpp embedding server | 10802 | running |
 | 203 | `navidrome` | Music streaming | 4533, 7288 | running |
-| 204 | `immich` | Photo and video library; not published | 2283, 3003 | running |
-| 205 | `web-extract` | Former Overleaf container, repurposed | — | running |
+| 204 | `immich` | Photo and video library, out of the tunnel | 2283, 3003 | running |
+| 205 | `web-extract` | Former Overleaf container, repurposed | none | running |
 | 206 | `convertx` | File format conversion | 3000 | running |
 | 207 | `docker-gpu` | Immich ML, SnapOtter | 1349, 3003 | running |
 | 208 | `suwayomi` | Manga reader | 4567 | running |
 | 209 | `searxng` | Metasearch | 8888 | running |
 | 210 | `trilium` | Notes | 8080 | running |
 
-SSH on 22 and loopback-only database, metrics and discovery sockets are left out, except on
-the `agents` containers, which are SSH-heavy. [`docs/architecture.md`](docs/architecture.md)
-has the full inventory: tags, bind mounts and storage.
+SSH on 22 and loopback-only database, metrics and discovery sockets are omitted except for the `agents` containers, which are SSH-heavy. [docs/architecture.md](docs/architecture.md) has the full inventory with tags, bind mounts and storage.
 
 ### X99A
 
 | Guest or service | Address | Ports | Role |
 | --- | --- | --- | --- |
-| `x99a-pbs` | `192.0.2.21` | 8007 | PBS VM, datastore `pg15` for PG15's guests |
-| `compute` | `192.0.2.22` | 22 | Build and offload container, 16 cores / 16 GB; `ssh compute` as root |
-| `win10` | `192.0.2.29` | 22 | Windows 10 VM, imported; no RDP, console only |
-| LLM endpoint (host user unit) | `192.0.2.20`, mesh `100.64.0.13` | 8080 | Strata serving Qwen4-35B-A3B; API key required |
+| `pbs` (`x99a-pbs`) | `192.0.2.21` | 8007 | PBS VM, datastore `pg15` on a USB-attached disk outside the SnapRAID array |
+| `compute` | `192.0.2.22` | 22 | 16 cores, 16 GB, 16 GB rootfs on `ssd`; `ssh compute` as root |
+| `win10` | `192.0.2.29` | 22 | Windows 10 Pro VM, 8 cores / 8 GB, no RDP |
+| Strata on the host | `192.0.2.20`, mesh `100.64.0.13` | 8080 | Qwen4 with Atomic AD-Q6_K at 524288-token context, API key required |
+
+Two restic jobs land on different disks. PG15's bind snapshots go to `sftp:restic@192.0.2.20:/mnt/pool/restic-backups` on X99A. dv6's container snapshots go to SFTPGo on PG15 at `sftp://restic@192.0.2.24:2022//`, which lands on PG15's own HDD through the `mp0` bind at `/mnt/hdd/sftpgo`. No Docker containers are running. Bulk storage is mergerfs `/mnt/pool` over `/mnt/d1`, `/mnt/d2` and `/mnt/d3`, with a whole 1 TB `/mnt/parity` disk as SnapRAID parity.
+
+Details: [docs/machines.md](docs/machines.md) and [docs/services.md](docs/services.md).
+
+### B860H
+
+Armbian on a ZTE ZXV10 B860H v2, with Pi-hole and unbound using the same configuration as dv6. unbound listens on `127.0.0.1:5335` over DoT, and the private domain is `example.net`. The B860H is the second NetBird routing peer for `192.0.2.0/24` and is configured as an exit node that nothing selects by default.
 
 ### dv6
 
 | Guest or service | Address | Ports | Role |
 | --- | --- | --- | --- |
-| `pihole` (host service) | `198.51.100.10` | 53, 80, 443, 123 | Pi-hole and unbound; DNS and a routing peer for the offsite LAN |
-| `agents` (`agents-dv6`) | `198.51.100.11` | 22 | Authoring container and this checkout; also a routing peer |
-| `routefinder` | `198.51.100.12` | 8000 | Route search; inbound-only |
-| `overleaf` | `198.51.100.13` | 7777 | Overleaf; the one service published through the tunnel |
-| `mcp` | `198.51.100.14` | 3000 | Firecrawl MCP server, consumed by the authoring container, no web UI |
-| `karakeep` | `198.51.100.15` | 3000 | Bookmark manager, published as `karakeep.example.net` by CT 101 |
+| `pihole` on the host | `198.51.100.10` | 53, 80, 443, 123 | Pi-hole and unbound, DNS for the offsite LAN |
+| `agents` (`agents-dv6`) | `198.51.100.11` | 22 | Authoring container and this checkout |
+| `routefinder` | `198.51.100.12` | 8000 | Route search, inbound only |
+| `overleaf` | `198.51.100.13` | 7777 | Overleaf, published through the Cloudflare tunnel |
+| `mcp` | `198.51.100.14` | 3000 | Firecrawl MCP server, streamable HTTP at `/mcp`, no web UI |
+| `karakeep` | `198.51.100.15` | 3000 | Bookmark manager, published as `karakeep.example.net` through CT 101 |
 
-The host also runs Proxmox Backup Server on `:8007` (datastore `pg15`) and Syncthing.
-Details: [`docs/offsite-dv6.md`](docs/offsite-dv6.md).
+The host also runs Proxmox Backup Server on `:8007` with datastore `pg15`, Syncthing and `restic-containers.timer`. Details: [docs/offsite-dv6.md](docs/offsite-dv6.md).
 
-### B860H
+### Notifications
 
-A single-board Android box running Armbian, with Pi-hole and unbound using the same
-configuration as dv6: unbound on `127.0.0.1:5335` over DNS-over-TLS, private domain
-`example.net`. It answers DNS for `192.0.2.0/24` and is that subnet's second NetBird routing
-peer, alongside CT 100 on PG15.
-
-## Storage on X99A
-
-Bulk storage is a mergerfs union of three data disks at `/mnt/pool`, with a single 1 TB disk
-holding SnapRAID parity. Parity covers exactly one data-disk failure, and the union is not a
-backup: it is one machine, and a stolen or flooded X99A takes all of it. The parity disk is
-sized to the used data on the largest member, so a bigger member does not need a bigger disk
-until its data outgrows the current parity file.
-
-`docs/machines.md` records the disks, the array configuration and what a second failure costs.
+`ntfy` on CT 106 at `192.0.2.38` is the alert sink, published as `ntfy.example.net` by CT 101. `smartd` on PG15, X99A and dv6 posts to `smartd-pg15`, `smartd-x99a` and `smartd-dv6`; the SnapRAID script on X99A posts to `snapraid-x99a`. The server has no login, so the topic name is the only access control, and messages expire after 12 hours. Details: [docs/services.md](docs/services.md#notifications).
 
 ## Backups
-
-Two independent mechanisms, deliberately landing in different places:
 
 | Job | Protects | Destination |
 | --- | --- | --- |
 | PBS `x99a-pbs` | PG15's guests and containers | Datastore on X99A, `:8007` |
-| PBS `dv6-pbs` | X99A's guests, offsite copy of PG15's | Datastore on dv6, `:8007` |
-| `restic-binds` (PG15) | Bind mounts under `/mnt/hdd` | `/mnt/pool/restic-backups` on X99A |
-| `restic-containers` (dv6) | Each Incus container, snapshotted, plus the agent workspace | SFTPGo on PG15, `sftp://restic@192.0.2.24:2022/` |
+| PBS `dv6-pbs` | Offsite copy of PG15's guests | Datastore on dv6, `:8007` |
+| `restic-binds` on PG15 | Bind mounts under `/mnt/hdd` | `/mnt/pool/restic-backups` on X99A |
+| `restic-containers` on dv6 | Each Incus container, snapshotted, plus the agent workspace | SFTPGo on PG15 at `sftp://restic@192.0.2.24:2022/` |
 
-Retention is 7 daily / 4 weekly / 12 monthly for both restic jobs; PBS prunes separately.
+Both restic jobs keep 7 daily, 4 weekly and 12 monthly snapshots, and PBS prunes separately. Neither restic job is a second copy of the machine it runs on: the bind backup lives on the X99A pool it covers, and the container backup lives on PG15. The two PBS datastores are the independent copies because they sit on different machines.
 
-Neither restic job is a second copy of what it protects: the bind backup lives on the pool it
-covers, and the container backup lives on the machine whose guests the other PBS already
-holds. The independent copies are the two PBS datastores, because they are on different
-machines.
+X99A's bulk storage is a mergerfs union of three data disks at `/mnt/pool` with one 1 TB SnapRAID parity disk. Parity covers one data-disk failure, and the union is one machine rather than a backup. [docs/machines.md](docs/machines.md#disks) records the disks and the array.
 
 ## How the machines connect
 
-Two routes carry the subnets onto the mesh, and each has two routing peers:
-
 | Route | Subnet | Routing peers |
 | --- | --- | --- |
-| `61-Subnets` | `192.0.2.0/24` | `pg15` (CT 100) and `b860h` |
+| `61-Subnets` | `192.0.2.0/24` | `pg15` through CT 100 and `b860h` |
 | `20-Subnets` | `198.51.100.0/24` | `dv6` and `agents@dv6` |
 
 | Peer | Mesh address | Advertises |
 | --- | --- | --- |
-| `pg15` (CT 100) | `100.64.0.11` | `192.0.2.0/24`, and masquerades mesh traffic so a LAN host sees `192.0.2.2` |
+| `pg15` through CT 100 | `100.64.0.11` | `192.0.2.0/24`, with masquerade so a LAN host sees `192.0.2.2` |
 | `b860h` | `100.64.0.12` | `192.0.2.0/24` as the second peer |
 | `x99a` | `100.64.0.13` | nothing; reached through CT 100 |
 | `dv6` | `100.64.1.11` | `198.51.100.0/24` |
 | `agents@dv6` | `100.64.1.12` | `198.51.100.0/24` as the second peer |
 
-Three peers are also configured as **exit nodes** — `PG15`, `dv6` and the `B860H`. None is
-selected by default; the operator picks one in the client when travelling.
-
 | From | To | Path | Purpose |
 | --- | --- | --- | --- |
 | PG15 | `x99a-pbs` `:8007` | LAN | Backup target |
-| PG15 | `dv6-pbs` `:8007` | Mesh to `100.64.1.11` | Backup target, offsite |
-| `agents@dv6` | PG15 `:8006` | Mesh, route `192.0.2.0/24 dev wt0` | Management API |
-| `agents@dv6` | dv6 | LAN, or mesh `100.64.1.11` | Host access, PBS |
+| PG15 | `dv6-pbs` `:8007` | mesh to `100.64.1.11` | Offsite backup target |
+| `agents@dv6` | PG15 `:8006` | mesh, route `192.0.2.0/24 dev wt0` | Management API |
+| `agents@dv6` | dv6 | LAN or mesh `100.64.1.11` | Host access, PBS |
 | Operator | any lab host | `ssh <target>` over the mesh | Direct access |
 | Any host | `*.example.net` | CT 101 proxy | Published services |
 
-[`docs/network.md`](docs/network.md) documents the interfaces, the static routes, DNS and the
-firewall rules behind all of this.
-
-## Alerts
-
-`ntfy` (CT 106, published as `ntfy.example.net` by CT 101) is where the lab sends its alerts.
-`smartd` on PG15, X99A and dv6 post to `smartd-pg15`, `smartd-x99a` and `smartd-dv6`; the
-SnapRAID script on X99A posts to `snapraid-x99a`. Each host keeps its own SMART topic, so a
-silent disk and a quiet host look different.
-
-The server has no login, so the topic name is the only thing protecting a mailbox, and
-messages expire after twelve hours. That is acceptable for a device on the LAN and the mesh,
-and it is why `ntfy.example.net` is not published through the tunnel. Details:
-[`docs/architecture.md`](docs/architecture.md#notifications).
+PG15, dv6 and the B860H are configured as exit nodes, with none selected by default. [docs/network.md](docs/network.md) documents the interfaces, static routes, DNS and TLS behind this.
 
 ## Documentation
 
 | Document | Contents |
 | --- | --- |
-| [`docs/architecture.md`](docs/architecture.md) | The `PG15` node: topology, every guest, bind mounts, storage. |
-| [`docs/machines.md`](docs/machines.md) | X99A, the B860H and dv6: hardware, disks, array, backups. |
-| [`docs/network.md`](docs/network.md) | Subnets, the mesh, the interfaces that carry routes, DNS, TLS, firewall. |
-| [`docs/services.md`](docs/services.md) | What listens where, and the alert path. |
-| [`docs/ports.md`](docs/ports.md) | Port map across all four machines. |
-| [`docs/offsite-dv6.md`](docs/offsite-dv6.md) | The offsite node in detail, including its PBS and restic jobs. |
-| [`docs/limitations.md`](docs/limitations.md) | An honest list of what this lab does not protect against. |
-| [`docs/tofu.md`](docs/tofu.md), [`docs/community-scripts.md`](docs/community-scripts.md) | How `PG15` is built and rebuilt, and where each guest came from. |
-| [`configs/verbatim/`](configs/verbatim/) | Verbatim interfaces and units from the hosts. |
-| [`scripts/`](scripts/) | Read-only capture scripts; they print to stdout and change nothing. |
+| [docs/machines.md](docs/machines.md) | All four machines: specs, guests, disks, addresses and checks. |
+| [docs/architecture.md](docs/architecture.md) | PG15 guest inventory, bind mounts and storage. |
+| [docs/network.md](docs/network.md) | PG15 host, bridge, storages, proxy, DNS and mesh. |
+| [docs/offsite-dv6.md](docs/offsite-dv6.md) | The offsite node in detail, including PBS and restic. |
+| [docs/services.md](docs/services.md) | What listens where, and the alert path. |
+| [docs/ports.md](docs/ports.md) | Port map across all four machines. |
+| [docs/tofu.md](docs/tofu.md) | OpenTofu workflow for the PG15 guests. |
+| [docs/community-scripts.md](docs/community-scripts.md) | Where each PG15 guest came from and what runs inside it. |
+| [docs/limitations.md](docs/limitations.md) | What this lab does not protect against. |
+| [configs/verbatim/](configs/verbatim/) | Verbatim interfaces and units from the hosts. |
+| [scripts/](scripts/) | Read-only capture scripts; they print to stdout and change nothing. |
 
-Only `PG15` is managed as code. X99A, dv6 and the B860H are documented here rather than
-declared in a configuration language, and [`docs/limitations.md`](docs/limitations.md) says so
-plainly.
+OpenTofu records the PG15 guests. X99A, dv6 and the B860H are documented here instead of being declared in a configuration language, and [docs/limitations.md](docs/limitations.md) lists what that leaves out.
 
 ## Licence
 
-MIT. See [`LICENSE`](LICENSE).
+MIT. See [LICENSE](LICENSE).

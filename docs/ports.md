@@ -1,13 +1,10 @@
 # Listening ports
 
-Captured with `ss -tulpn`. The X99A and dv6 rows and the PG15 host row are from the 2026-11-28
-captures; the per-guest PG15 rows are still the 2026-11-10 audit. `loopback` means the socket
-is bound to `127.0.0.1` or `::1` and is not reachable from the LAN. All 18 PG15 guests were
-running on 2026-11-28, including CT 205, which now runs `web-extract`.
+Captured with `ss -tulpn`. The X99A, dv6 and PG15 host rows are from 2026-11-28; PG15 guest rows are still from the 2026-11-10 audit. `loopback` means the socket is bound to `127.0.0.1` or `::1` and cannot be reached from the LAN. All 18 PG15 guests were running on 2026-11-28, including CT 205, which now runs `web-extract`.
 
 ## Hosts
 
-| Host | Service | Port(s) | Bind |
+| Host | Service | Ports | Bind |
 | --- | --- | --- | --- |
 | PG15 | SSH | 22/tcp | all |
 | PG15 | Proxmox API | 8006/tcp | all |
@@ -20,7 +17,7 @@ running on 2026-11-28, including CT 205, which now runs `web-extract`.
 | X99A | SSH | 22/tcp | all |
 | X99A | Strata | 8080/tcp | all |
 | X99A | Immich ML | 3003/tcp | image only; no container running on 2026-11-28 |
-| X99A | dnsmasq DNS | 53/tcp, 53/udp | `10.42.0.1` (incusbr0, currently down) |
+| X99A | dnsmasq DNS | 53/tcp, 53/udp | `10.42.0.1` on `incusbr0`, currently down |
 | X99A | NetBird DNS | 53/tcp, 53/udp | `100.64.0.13` |
 | X99A | CUPS | 631/tcp | loopback |
 | X99A | go-hass-agent | 8223/tcp | loopback |
@@ -44,7 +41,7 @@ running on 2026-11-28, including CT 205, which now runs `web-extract`.
 
 ## PG15 guests
 
-| Guest | Service | Port(s) |
+| Guest | Service | Ports |
 | --- | --- | --- |
 | 100 `netbird` | SSH | 22/tcp |
 | 100 `netbird` | NetBird DNS | 53/tcp+udp on `100.64.0.11` |
@@ -96,23 +93,22 @@ running on 2026-11-28, including CT 205, which now runs `web-extract`.
 | 210 `trilium` | Web UI | 8080/tcp |
 | 210 `trilium` | SSH | 22/tcp |
 
-PostgreSQL and Redis inside CT 207 are container-internal and do not publish host ports.
-CT 205 now runs `web-extract`, not `overleaf`, and it was running on 2026-11-28.
+PostgreSQL and Redis inside CT 207 are container-internal and publish no host ports. CT 205 runs `web-extract` rather than Overleaf, and it was running on 2026-11-28.
 
 ## X99A guests
 
-| Guest | Service | Port(s) |
+| Guest | Service | Ports |
 | --- | --- | --- |
 | `pbs` (`x99a-pbs`) | PBS | 8007/tcp |
 | `compute` | SSH | 22/tcp |
-| `win10` | SSH | 22/tcp (RDP is disabled) |
+| `win10` | SSH | 22/tcp, RDP disabled |
 
 ## dv6 guests
 
-| Guest | Service | Port(s) |
+| Guest | Service | Ports |
 | --- | --- | --- |
 | `agents` (`agents-dv6`) | SSH | 22/tcp |
 | `routefinder` | Route search | 8000/tcp |
 | `overleaf` | Overleaf | 7777/tcp |
-| `mcp` | Firecrawl MCP server (streamable HTTP `/mcp`, SSE `/sse`) | 3000/tcp |
+| `mcp` | Firecrawl MCP server, streamable HTTP at `/mcp` and SSE at `/sse` | 3000/tcp |
 | `karakeep` | Karakeep web | 3000/tcp |
