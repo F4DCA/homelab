@@ -86,7 +86,7 @@ Each subnet has two routing peers onto the mesh. Hosts appear as boxes and their
 | Machine | LAN | Mesh | Base | Role |
 | --- | --- | --- | --- | --- |
 | `PG15` | `192.0.2.10` | none on the host; CT 100 is the peer | Debian 13, Proxmox VE | 17 LXC containers and one VM, TLS, the tunnel connector |
-| `X99A` | `192.0.2.20` | `100.64.0.13` | Arch Linux, Incus | Bulk storage, LAN PBS, build node, Strata LLM |
+| `X99A` | `192.0.2.20` | `100.64.0.13` | Arch Linux, Incus | Bulk storage, LAN PBS, build node, Strata LLM on an RX 6700 XT 12 GB |
 | `B860H` | `192.0.2.30` | `100.64.0.12` | Armbian, ZTE ZXV10 B860H v2 | DNS for the main LAN, second routing peer |
 | `dv6` | `198.51.100.10` | `100.64.1.11` | Debian 13, Incus | Offsite PBS and DNS, authoring container, Syncthing |
 
@@ -135,7 +135,9 @@ SSH on 22 and loopback-only database, metrics and discovery sockets are omitted 
 | `pbs` (`x99a-pbs`) | `192.0.2.21` | 8007 | PBS VM, datastore `pg15` on a USB-attached disk outside the SnapRAID array |
 | `compute` | `192.0.2.22` | 22 | 16 cores, 16 GB, 16 GB rootfs on `ssd`; `ssh compute` as root |
 | `win10` | `192.0.2.29` | 22 | Windows 10 Pro VM, 8 cores / 8 GB, no RDP |
-| Strata on the host | `192.0.2.20`, mesh `100.64.0.13` | 8080 | Qwen4 with Atomic AD-Q6_K at 524288-token context, API key required |
+| Strata on the host | `192.0.2.20`, mesh `100.64.0.13` | 8080 | Qwen4 with Atomic AD-Q6_K at 524288-token context on the RX 6700 XT 12 GB; API key required |
+
+The 2026-12-18 check measured 1237.7 prefill and 34.2 decode tokens/s at 8k, 1177.6 and 35.4 at about 200k, and 1081.0 and 34.8 at 500k, with one request at a time. Full runs are in the private `workspace/llm-bench` checkout.
 
 Two restic jobs land on different disks. PG15's bind snapshots go to `sftp:restic@192.0.2.20:/mnt/pool/restic-backups` on X99A. dv6's container snapshots go to SFTPGo on PG15 at `sftp://restic@192.0.2.24:2022//`, which lands on PG15's own HDD through the `mp0` bind at `/mnt/hdd/sftpgo`. No Docker containers are running. Bulk storage is mergerfs `/mnt/pool` over `/mnt/d1`, `/mnt/d2` and `/mnt/d3`, with a whole 1 TB `/mnt/parity` disk as SnapRAID parity.
 

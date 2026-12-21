@@ -105,6 +105,8 @@ Listeners: `:22`, `:8006` for the Proxmox API, `:3128` for the SPICE proxy, `:11
 
 ## F4DCA-X99A host
 
+The GPU is an AMD Radeon RX 6700 XT 12 GB (`gfx1031`) on ROCm/HIP. Strata uses it through the `hip-rx6000` engine; no GPU device is exposed to the Incus `compute` guest. GPU temperature stayed 58 to 60 C during tuning, with no thermal interrupts. Earlier silent engine restarts came from system RAM OOM kills, so check the kernel log before changing the VRAM budget.
+
 ### Disabled llama.cpp units
 
 Three units live in `/etc/systemd/system`, run as `llama-server:llama-server` from `/home/llama-server` and restart on failure. All are disabled. Strata serves the current LLM, so none of these is in use. `llama-server.service` and `llama-server-cpu.service` declare `Conflicts=` against each other, and the embedding unit conflicts with the CPU unit.
@@ -123,6 +125,7 @@ The three units were absent from the running-services list. The `:8080` listener
 - Live config: `q6-512k.json` with the Atomic AD-Q6_K custom pack, engine `0.1.84-linux-x86_64-hip-rx6000/strata`, Strata `0.2.34` / Control `0.1.84`.
 - Effective flags: `--kv int8`, `--max-context 524288`, `--prompt-cache 0`, `--pool-workers 22`, `--kv-resident 16384`, `--vram-reserve-mib 512`, `--prefill auto`, `--spec 4 --spec-min-p 0.5`, images on.
 - Model id served: `qwen4-35b-a3b-uncensored-q6_k`. The 2026-12-18 report checked 8k, 200k and 500k depths at 524288 context and kept the engine update without a config change.
+- Speed with one request at a time, in tokens/s: 8k prefill 1237.7 and decode 34.2; about 200k prefill 1177.6 and decode 35.4; 500k prefill 1081.0 and decode 34.8. The 8k and 200k baselines were measured at 262144 context, so only the 500k row is a strict engine-to-engine comparison.
 - The service runs as `llama-server` and listens on `0.0.0.0:8080` with an API key. Endpoint details and the benchmark record are in `x99a-llm-serving.md` (private) and `workspace/llm-bench` on the authoring host.
 - UFW allows `:8080` from `192.0.2.10` and from anywhere on `wt0`, not from the whole LAN.
 

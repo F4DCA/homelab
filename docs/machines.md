@@ -44,6 +44,7 @@ Backups go from PG15 to `x99a-pbs` on the LAN and to `dv6-pbs` through the mesh,
 | OS | Arch Linux, kernel `7.3.6-3-cachyos`, Incus 7.7 |
 | CPU | Intel Xeon E5-2696v4, 22 cores / 44 threads |
 | RAM | 64 GB |
+| GPU | AMD Radeon RX 6700 XT 12 GB (`gfx1031`, ROCm/HIP), used by Strata and not passed to the Incus `compute` guest |
 | Board | INTEL X99-XD3, BIOS 5.11 (2025-05-06) |
 | Other | Dual-boots Windows 11 from `nvme0n1p3` (160.1 GB). `enp12s0` is the bridge port, `wlp11s0` is down, and the unused `incusbr0` holds `10.42.0.1/24` |
 
@@ -80,7 +81,7 @@ PG15's restic destination is `/mnt/pool/restic-backups` on this same pool, prote
 
 ### Host services
 
-The current LLM is Strata on `:8080`, serving the Atomic AD-Q6_K Qwen4 model at 524288-token context with an API key. The older Unsloth and llama.cpp units are disabled, and the earlier models sit in `/mnt/pool/models`. The endpoint, config and benchmark record are in `x99a-llm-serving.md` (private) and in `workspace/llm-bench` on the authoring host.
+The current LLM is Strata on `:8080`, serving the Atomic AD-Q6_K Qwen4 model at 524288-token context with an API key. It runs on the RX 6700 XT through the `hip-rx6000` engine, with KV in int8 and expert weights shared with system RAM. The 2026-12-18 check measured 1237.7 prefill and 34.2 decode tokens/s at 8k, 1177.6 and 35.4 at about 200k, and 1081.0 and 34.8 at 500k, with one request at a time. The older Unsloth and llama.cpp units are disabled, and the earlier models sit in `/mnt/pool/models`. The endpoint, config and benchmark record are in `x99a-llm-serving.md` (private) and in `workspace/llm-bench` on the authoring host.
 
 `smartd` posts to ntfy topic `smartd-x99a`; the SnapRAID AIO script posts to `snapraid-x99a`. No Docker containers run at the 2026-11-28 capture, though images and compose files remain under `/mnt/pool/docker/compose/`. Three helper scripts are captured verbatim in `configs/verbatim/x99a/usr/local/bin/`: `ha-dispatch` accepts the Home Assistant forced commands (`shutdown`, `strata-start`, `strata-stop`, `strata-status`, `lock`, `unlock`, `lock-status`), `ha-unlock` restarts `sddm` and unlocks `seat0`, and `smartd-ntfy.sh` posts the SMART alerts.
 

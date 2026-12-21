@@ -13,6 +13,7 @@ The operator's nickname for the node is `pve`. Anything that takes a node identi
 | Kernel | `7.0.14-24-pve` |
 | CPU | Intel Core i5-9300H, 4 cores / 8 threads (`cpus=8`) |
 | RAM | 16 GB, 15 GiB reported through the API; 8 GiB swap |
+| GPU | NVIDIA devices passed to CT 201, CT 204 and CT 207; `nvidia-init.service` initializes them at boot |
 | Disks | 476.9 GB NVMe (`MZVL8512HELU-00BTW`, `/dev/nvme0n1`) holding VG `pve` for `local` and `local-lvm`; 931.5 GB HDD (`ST1000LM049-2GH172`) for `local-hdd` on `/mnt/hdd` |
 | Hardware | HP Pavilion Gaming Laptop 15-dk0xxx, serial `CND0216PDB`, BIOS F.63 (2023-04-06) |
 | Uptime | 3 days at the 2026-11-28 capture, 19 days at the 2026-11-10 audit |
